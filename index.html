@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f5ef">
+  <title>Threadline | Design Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f3f5ef;
+      --white: #fff;
+      --ink: #202721;
+      --muted: #737c73;
+      --line: #e3e8df;
+      --green: #245c48;
+      --green-dark: #194533;
+      --lime: #d7ed9f;
+      --orange: #e78154;
+      --soft-green: #e9f1e7;
+      --mono: "DM Mono", Consolas, monospace;
+      --sans: "DM Sans", sans-serif;
+      --display: "Manrope", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .shell { max-width: 1440px; min-height: 100vh; margin: 0 auto; padding: 0 42px 44px; }
+    header { height: 78px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: 11px; font: 800 17px var(--display); letter-spacing: 0; }
+    .brand-mark { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; color: var(--lime); background: var(--green); }
+    .brand-mark svg { width: 18px; height: 18px; }
+    .local-state { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+    .state-dot { width: 7px; height: 7px; border-radius: 50%; background: #76a95e; }
+    .intro { padding: 39px 0 28px; display: flex; align-items: end; justify-content: space-between; gap: 24px; }
+    .eyebrow { color: var(--green); font: 500 11px var(--mono); letter-spacing: 0; text-transform: uppercase; }
+    h1 { margin: 8px 0 6px; font: 700 31px/1.18 var(--display); letter-spacing: 0; }
+    .intro p { margin: 0; color: var(--muted); font-size: 14px; }
+    .intro-count { color: var(--muted); font: 12px var(--mono); padding-bottom: 4px; white-space: nowrap; }
+    .workspace { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 28px; align-items: start; }
+    aside { position: sticky; top: 18px; }
+    .import-panel { background: var(--green); color: white; padding: 19px; border-radius: 8px; }
+    .import-panel h2 { font: 700 14px var(--display); margin: 0 0 6px; }
+    .import-panel p { margin: 0 0 17px; color: #d0dfd4; font-size: 12px; line-height: 1.5; }
+    .import-btn { width: 100%; padding: 10px 11px; display: flex; justify-content: center; align-items: center; gap: 8px; border: 0; border-radius: 5px; background: var(--lime); color: #203529; font-size: 12px; font-weight: 700; }
+    .import-btn:hover { background: #e2f5b5; }
+    .import-btn svg { width: 15px; height: 15px; }
+    .zip-btn { width: 100%; margin-top: 8px; padding: 9px; border: 1px solid #799486; border-radius: 5px; background: transparent; color: white; font-size: 12px; }
+    .zip-btn:hover { background: #ffffff12; }
+    .formats { margin-top: 12px !important; color: #b7cfc0 !important; font: 10px/1.7 var(--mono) !important; }
+    .side-section { margin-top: 27px; }
+    .side-title { margin: 0 0 12px; color: #818a80; font: 500 10px var(--mono); letter-spacing: 0; text-transform: uppercase; }
+    .filter { width: 100%; min-height: 36px; border: 0; border-radius: 5px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; background: transparent; text-align: left; color: #515b52; font-size: 12px; }
+    .filter:hover, .filter.active { background: #e7ece3; color: var(--green-dark); }
+    .filter-label { display: flex; align-items: center; gap: 9px; }
+    .filter svg { width: 15px; height: 15px; color: #718071; }
+    .filter-count { color: #859084; font: 10px var(--mono); }
+    .side-foot { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); color: #879087; font-size: 11px; line-height: 1.55; }
+    .main { min-width: 0; }
+    .toolbar { min-height: 49px; display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 17px; }
+    .search { height: 38px; width: min(390px, 100%); display: flex; align-items: center; gap: 9px; padding: 0 11px; border: 1px solid #dfe5dc; background: #fff; border-radius: 5px; }
+    .search svg { width: 16px; height: 16px; color: #849084; flex: none; }
+    .search input { width: 100%; min-width: 0; border: 0; outline: 0; color: var(--ink); background: transparent; font-size: 12px; }
+    .search input::placeholder { color: #9aa198; }
+    .view-actions { display: flex; align-items: center; gap: 8px; }
+    .sort-select { height: 36px; padding: 0 9px; border: 1px solid #dfe5dc; border-radius: 5px; background: #fff; color: #4e584f; font-size: 11px; }
+    .icon-button { width: 35px; height: 35px; display: grid; place-items: center; border: 1px solid #dfe5dc; border-radius: 5px; background: #fff; color: #59645a; }
+    .icon-button:hover { border-color: #9cb1a0; color: var(--green); }
+    .icon-button svg { width: 16px; height: 16px; }
+    .results-line { display: flex; justify-content: space-between; align-items: center; margin: 0 1px 12px; color: #788178; font: 10px var(--mono); text-transform: uppercase; }
+    .design-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+    .design-grid[hidden], .empty-state[hidden] { display: none !important; }
+    .design-card { min-width: 0; overflow: hidden; border: 1px solid #e4e9e1; border-radius: 7px; background: var(--white); animation: arrive .32s ease both; }
+    @keyframes arrive { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .preview { position: relative; aspect-ratio: 1.45 / 1; display: grid; place-items: center; overflow: hidden; background: #e9eee5; }
+    .preview img { width: 100%; height: 100%; object-fit: cover; }
+    .preview-placeholder { width: 100%; height: 100%; display: grid; place-items: center; color: #839183; background: repeating-linear-gradient(45deg, #edf1e9, #edf1e9 8px, #e8ede4 8px, #e8ede4 16px); }
+    .preview-placeholder svg { width: 43px; height: 43px; stroke-width: 1.2; }
+    .type-tag { position: absolute; top: 9px; left: 9px; padding: 5px 7px; border-radius: 3px; background: #ffffffed; color: var(--green-dark); font: 10px var(--mono); text-transform: uppercase; }
+    .preview-actions { position: absolute; right: 9px; bottom: 9px; display: flex; gap: 6px; }
+    .attach-photo, .generate-preview { width: 31px; height: 31px; display: grid; place-items: center; border: 0; border-radius: 5px; box-shadow: 0 2px 6px #0002; }
+    .attach-photo { background: var(--green); color: white; }
+    .generate-preview { background: #fff; color: var(--green-dark); }
+    .attach-photo:hover { background: var(--green-dark); }
+    .generate-preview:hover { background: var(--lime); }
+    .attach-photo:disabled, .generate-preview:disabled { cursor: wait; opacity: .65; }
+    .attach-photo svg, .generate-preview svg { width: 16px; height: 16px; }
+    .card-body { padding: 12px 13px 13px; }
+    .card-heading { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+    .card-heading h3 { min-width: 0; margin: 0; overflow: hidden; color: #29332b; font: 600 13px/1.4 var(--sans); text-overflow: ellipsis; white-space: nowrap; }
+    .file-size { flex: none; color: #899187; font: 9px var(--mono); padding-top: 3px; }
+    .card-path { margin-top: 7px; display: flex; align-items: center; gap: 5px; min-width: 0; color: #778177; font: 10px var(--mono); }
+    .card-path svg { width: 13px; height: 13px; flex: none; }
+    .card-path span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card-meta { margin-top: 12px; padding-top: 9px; border-top: 1px solid #edf0eb; display: flex; align-items: center; justify-content: space-between; color: #8a9289; font-size: 10px; }
+    .image-state { display: flex; align-items: center; gap: 5px; }
+    .image-state i { width: 6px; height: 6px; border-radius: 50%; background: #c5ccc2; }
+    .image-state.has-image { color: var(--green); }
+    .image-state.has-image i { background: #70a15d; }
+    .remove-button { padding: 3px 4px; border: 0; background: transparent; color: #909890; font-size: 10px; }
+    .remove-button:hover { color: #b34834; }
+    .empty-state { min-height: 330px; padding: 40px 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; border: 1px dashed #cbd4c8; border-radius: 7px; background: #f7f8f4; }
+    .empty-mark { width: 55px; height: 55px; display: grid; place-items: center; border-radius: 14px; color: var(--green); background: #e4ecdf; }
+    .empty-mark svg { width: 26px; height: 26px; }
+    .empty-state h2 { margin: 17px 0 6px; font: 700 17px var(--display); }
+    .empty-state p { max-width: 360px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .empty-state .import-btn { width: auto; margin-top: 17px; padding-inline: 16px; background: var(--green); color: white; }
+    .empty-state .import-btn:hover { background: var(--green-dark); }
+    .toast { position: fixed; left: 50%; bottom: 22px; z-index: 5; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; padding: 10px 15px; border-radius: 5px; background: #24352b; color: white; box-shadow: 0 6px 22px #17251d30; font-size: 12px; transition: .2s ease; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .loading { color: #e1eadf; font-size: 11px; margin-top: 10px; }
+    input[type=file] { display: none; }
+    @media (max-width: 1020px) { .shell { padding-inline: 25px; } .workspace { grid-template-columns: 215px minmax(0,1fr); gap: 20px; } .design-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+    @media (max-width: 680px) { .shell { padding: 0 16px 30px; } header { height: 64px; } .local-state { font-size: 10px; } .intro { padding: 28px 0 21px; align-items: start; flex-direction: column; gap: 8px; } h1 { font-size: 26px; } .workspace { display: flex; flex-direction: column; align-items: stretch; gap: 22px; } aside { position: static; width: 100%; } .import-panel { padding: 15px; } .side-section, .side-foot { display: none; } .import-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .zip-btn { margin-top: 0; } .formats { display: none; } .toolbar { align-items: stretch; flex-direction: column; gap: 9px; margin-bottom: 14px; } .search { width: 100%; } .view-actions { justify-content: space-between; } .design-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; } .card-body { padding: 10px; } .card-heading h3 { font-size: 12px; } }
+    @media (max-width: 390px) { .design-grid { grid-template-columns: 1fr; } .preview { aspect-ratio: 1.65 / 1; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 18.5 5.5M7 5h12v12"/><path d="M4 10v10h10"/></svg></span>Threadline</div>
+      <div class="local-state"><span class="state-dot"></span>Saved on this device</div>
+    </header>
+    <section class="intro">
+      <div><div class="eyebrow">Embroidery design library</div><h1>Find the right stitch.</h1><p>Your designs, their pictures, and exactly where to find them.</p></div>
+      <div class="intro-count" id="total-count">0 DESIGNS</div>
+    </section>
+    <div class="workspace">
+      <aside>
+        <section class="import-panel">
+          <h2>Bring in your designs</h2>
+          <p>Choose a design folder or import a ZIP archive. Your files stay on this device.</p>
+          <div class="import-actions">
+            <button class="import-btn" id="folder-button" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/><path d="M12 11v6m-3-3 3-3 3 3"/></svg>Choose folder</button>
+            <button class="zip-btn" id="zip-button" type="button">Import ZIP</button>
+          </div>
+          <div class="loading" id="loading" hidden></div>
+          <p class="formats">DST · PES · EXP · JEF · VP3 · XXX · HUS · EMB</p>
+        </section>
+        <div class="side-section">
+          <div class="side-title">Library</div>
+          <button class="filter active" data-filter="all"><span class="filter-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>All designs</span><span class="filter-count" id="all-count">0</span></button>
+          <button class="filter" data-filter="missing"><span class="filter-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>Needs a picture</span><span class="filter-count" id="missing-count">0</span></button>
+          <button class="filter" data-filter="pictured"><span class="filter-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 15 3-3 3 3 3-5 4 5"/></svg>With picture</span><span class="filter-count" id="pictured-count">0</span></button>
+        </div>
+        <div class="side-foot">Design files and preview pictures are stored in this browser on this device.</div>
+      </aside>
+      <main class="main">
+        <div class="toolbar">
+          <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="search-input" type="search" placeholder="Search design name, code, folder..." autocomplete="off"></label>
+          <div class="view-actions"><select class="sort-select" id="sort-select" aria-label="Sort designs"><option value="name">Name A to Z</option><option value="newest">Recently added</option><option value="type">File type</option></select><button class="icon-button" id="add-images" type="button" title="Add pictures to designs" aria-label="Add pictures to designs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20M12 8v6m-3-3h6"/></svg></button></div>
+        </div>
+        <div class="results-line"><span id="results-label">YOUR LIBRARY</span><span id="visible-count">0 ITEMS</span></div>
+        <div id="design-grid" class="design-grid"></div>
+        <section class="empty-state" id="empty-state">
+          <div class="empty-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11l2 2h5.5A1.5 1.5 0 0 1 20 7.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><path d="M8 15.5 11 12l2.5 2.5 2-2 2.5 3"/></svg></div>
+          <h2>Your library starts here</h2><p>Import the folders or ZIP files where your embroidery designs live. Add a picture to each design so you can recognize it at a glance.</p>
+          <button class="import-btn" id="empty-import" type="button">Choose a design folder</button>
+        </section>
+      </main>
+    </div>
+  </div>
+  <input id="folder-input" type="file" webkitdirectory multiple>
+  <input id="zip-input" type="file" accept=".zip,application/zip" multiple>
+  <input id="picture-input" type="file" accept="image/*">
+  <input id="pictures-input" type="file" accept="image/*" multiple>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    (() => {
+      const designExtensions = new Set(["dst", "pes", "exp", "jef", "vp3", "xxx", "hus", "emb", "sew", "pec", "pcs", "pcm", "phc", "shv", "10o", "100", "tap", "u01", "z00", "z01"]);
+      const dbRequest = indexedDB.open("threadline-design-library", 1);
+      let db;
+      let designs = [];
+      let activeFilter = "all";
+      let selectedPictureId = null;
+      let toastTimer;
+      const $ = (selector) => document.querySelector(selector);
+      const grid = $("#design-grid");
+      const emptyState = $("#empty-state");
+      const fileIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 3.5h8l5 5V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/><path d="M14 4v5h5M8 14h8m-8 3h8"/></svg>';
+      const folderIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg>';
+
+      dbRequest.onupgradeneeded = () => {
+        const store = dbRequest.result.createObjectStore("designs", { keyPath: "id" });
+        store.createIndex("name", "name", { unique: false });
+      };
+      dbRequest.onsuccess = () => { db = dbRequest.result; loadDesigns(); };
+      dbRequest.onerror = () => showToast("Could not open the local design library.");
+
+      function transaction(mode = "readonly") { return db.transaction("designs", mode).objectStore("designs"); }
+      function loadDesigns() {
+        const request = transaction().getAll();
+        request.onsuccess = () => { designs = request.result; render(); };
+      }
+      function saveDesign(item, callback) {
+        const request = transaction("readwrite").put(item);
+        request.onsuccess = () => callback?.();
+        request.onerror = () => showToast("Could not save this design. Your browser storage may be full.");
+      }
+      function bytesLabel(size) {
+        if (size < 1024) return `${size} B`;
+        if (size < 1024 * 1024) return `${(size / 1024).toFixed(0)} KB`;
+        return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+      }
+      function getExtension(name) { return name.split(".").pop().toLowerCase(); }
+      function makeId() { return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`; }
+      function showToast(message) {
+        const toast = $("#toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+      }
+      function render() {
+        const query = $("#search-input").value.trim().toLowerCase();
+        const missing = designs.filter((item) => !item.picture).length;
+        $("#total-count").textContent = `${designs.length} ${designs.length === 1 ? "DESIGN" : "DESIGNS"}`;
+        $("#all-count").textContent = designs.length;
+        $("#missing-count").textContent = missing;
+        $("#pictured-count").textContent = designs.length - missing;
+        let visible = designs.filter((item) => {
+          const matchesFilter = activeFilter === "all" || (activeFilter === "missing" ? !item.picture : !!item.picture);
+          const haystack = `${item.name} ${item.path} ${item.extension}`.toLowerCase();
+          return matchesFilter && haystack.includes(query);
+        });
+        const sort = $("#sort-select").value;
+        visible.sort((a, b) => sort === "newest" ? b.added - a.added : sort === "type" ? a.extension.localeCompare(b.extension) || a.name.localeCompare(b.name) : a.name.localeCompare(b.name));
+        $("#visible-count").textContent = `${visible.length} ${visible.length === 1 ? "ITEM" : "ITEMS"}`;
+        $("#results-label").textContent = query ? "SEARCH RESULTS" : activeFilter === "missing" ? "NEEDS A PICTURE" : activeFilter === "pictured" ? "WITH PICTURE" : "YOUR LIBRARY";
+        grid.replaceChildren();
+        for (const item of visible) grid.append(makeCard(item));
+        const showEmpty = designs.length === 0;
+        emptyState.hidden = !showEmpty;
+        grid.hidden = showEmpty || visible.length === 0;
+        if (!showEmpty && visible.length === 0) {
+          const noResults = document.createElement("div");
+          noResults.className = "empty-state";
+          noResults.innerHTML = '<div class="empty-mark">' + fileIcon + '</div><h2>No designs found</h2><p>Try a different search or choose another library filter.</p>';
+          grid.append(noResults);
+          grid.hidden = false;
+        }
+      }
+      function makeCard(item) {
+        const card = document.createElement("article");
+        card.className = "design-card";
+        const preview = document.createElement("div");
+        preview.className = "preview";
+        if (item.picture) {
+          const image = document.createElement("img");
+          image.src = URL.createObjectURL(item.picture);
+          image.alt = `Preview of ${item.name}`;
+          preview.append(image);
+        } else {
+          const placeholder = document.createElement("div");
+          placeholder.className = "preview-placeholder";
+          placeholder.innerHTML = fileIcon;
+          preview.append(placeholder);
+        }
+        const tag = document.createElement("span");
+        tag.className = "type-tag";
+        tag.textContent = item.extension;
+        preview.append(tag);
+        const actions = document.createElement("div");
+        actions.className = "preview-actions";
+        if (item.extension === "dst") {
+          const generate = document.createElement("button");
+          generate.className = "generate-preview";
+          generate.type = "button";
+          generate.title = "Generate stitch image";
+          generate.setAttribute("aria-label", generate.title);
+          generate.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m4 20 4.5-1 10.9-10.9a2.1 2.1 0 0 0-3-3L5.5 16z"/><path d="m14.8 6.7 3 3M4 20l5-1.5"/><path d="M4 4v3m-1.5-1.5h3M19 15v4m-2  -2h4"/></svg>';
+          generate.addEventListener("click", () => generateStitchPreview(item, generate));
+          actions.append(generate);
+        }
+        const attach = document.createElement("button");
+        attach.className = "attach-photo";
+        attach.type = "button";
+        attach.title = item.picture ? "Replace design picture" : "Add design picture";
+        attach.setAttribute("aria-label", attach.title);
+        attach.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20m7-12v6m-3-3h6"/></svg>';
+        attach.addEventListener("click", () => { selectedPictureId = item.id; $("#picture-input").click(); });
+        actions.append(attach);
+        preview.append(actions);
+        const body = document.createElement("div");
+        body.className = "card-body";
+        const heading = document.createElement("div");
+        heading.className = "card-heading";
+        const title = document.createElement("h3");
+        title.title = item.name;
+        title.textContent = item.name;
+        const size = document.createElement("span");
+        size.className = "file-size";
+        size.textContent = bytesLabel(item.size);
+        heading.append(title, size);
+        const path = document.createElement("div");
+        path.className = "card-path";
+        path.innerHTML = folderIcon;
+        const pathText = document.createElement("span");
+        pathText.title = item.path;
+        pathText.textContent = item.path || "Imported design";
+        path.append(pathText);
+        const meta = document.createElement("div");
+        meta.className = "card-meta";
+        const state = document.createElement("span");
+        state.className = `image-state${item.picture ? " has-image" : ""}`;
+        state.innerHTML = `<i></i>${item.picture ? (item.pictureType === "stitch" ? "Stitch preview generated" : "Picture added") : "No picture yet"}`;
+        const remove = document.createElement("button");
+        remove.className = "remove-button";
+        remove.type = "button";
+        remove.textContent = "Remove";
+        remove.title = "Remove design from this library";
+        remove.addEventListener("click", () => removeDesign(item));
+        meta.append(state, remove);
+        body.append(heading, path, meta);
+        card.append(preview, body);
+        return card;
+      }
+      function decodeDstStitches(buffer) {
+        const bytes = new Uint8Array(buffer);
+        if (bytes.length < 515) throw new Error("This DST file does not contain a complete stitch stream.");
+        const bit = (value, position) => (value >> position) & 1;
+        const segments = [];
+        let points = [[0, 0]];
+        let x = 0;
+        let y = 0;
+        let color = 0;
+        let stitchCount = 0;
+        let sequinMode = false;
+        const finishSegment = () => {
+          if (points.length > 1) segments.push({ color, points });
+          points = [];
+        };
+        for (let offset = 512; offset + 2 < bytes.length; offset += 3) {
+          const b0 = bytes[offset];
+          const b1 = bytes[offset + 1];
+          const b2 = bytes[offset + 2];
+          const dx = bit(b2, 2) * 81 - bit(b2, 3) * 81 + bit(b1, 2) * 27 - bit(b1, 3) * 27 + bit(b0, 2) * 9 - bit(b0, 3) * 9 + bit(b1, 0) * 3 - bit(b1, 1) * 3 + bit(b0, 0) - bit(b0, 1);
+          const dy = -(bit(b2, 5) * 81 - bit(b2, 4) * 81 + bit(b1, 5) * 27 - bit(b1, 4) * 27 + bit(b0, 5) * 9 - bit(b0, 4) * 9 + bit(b1, 7) * 3 - bit(b1, 6) * 3 + bit(b0, 7) - bit(b0, 6));
+          x += dx;
+          y += dy;
+          if ((b2 & 0xF3) === 0xF3) break;
+          if ((b2 & 0xC3) === 0xC3) {
+            finishSegment();
+            color++;
+            points = [[x, y]];
+          } else if ((b2 & 0x43) === 0x43) {
+            sequinMode = !sequinMode;
+            finishSegment();
+            points = [[x, y]];
+          } else if ((b2 & 0x83) === 0x83 && !sequinMode) {
+            finishSegment();
+            points = [[x, y]];
+          } else {
+            if (!points.length) points.push([x - dx, y - dy]);
+            points.push([x, y]);
+            stitchCount++;
+          }
+          if (stitchCount > 500000) throw new Error("This design is too large to preview in the browser.");
+        }
+        finishSegment();
+        if (!stitchCount || !segments.length) throw new Error("No drawable stitches were found in this DST file.");
+        return segments;
+      }
+      function drawStitchImage(segments) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 900;
+        canvas.height = 620;
+        const context = canvas.getContext("2d");
+        context.fillStyle = "#f6f7f1";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        const allPoints = segments.flatMap((segment) => segment.points);
+        let minX = Infinity;
+        let maxX = -Infinity;
+        let minY = Infinity;
+        let maxY = -Infinity;
+        for (const [pointX, pointY] of allPoints) {
+          minX = Math.min(minX, pointX);
+          maxX = Math.max(maxX, pointX);
+          minY = Math.min(minY, pointY);
+          maxY = Math.max(maxY, pointY);
+        }
+        const scale = Math.min((canvas.width - 80) / Math.max(1, maxX - minX), (canvas.height - 80) / Math.max(1, maxY - minY));
+        const offsetX = (canvas.width - (maxX - minX) * scale) / 2;
+        const offsetY = (canvas.height - (maxY - minY) * scale) / 2;
+        const palette = ["#245c48", "#e78154", "#487fa0", "#c39b3d", "#9b6479", "#435548"];
+        context.lineCap = "round";
+        context.lineJoin = "round";
+        context.lineWidth = Math.max(2.5, Math.min(5, scale * 0.12));
+        for (const segment of segments) {
+          context.beginPath();
+          segment.points.forEach(([pointX, pointY], index) => {
+            const px = offsetX + (pointX - minX) * scale;
+            const py = canvas.height - offsetY - (pointY - minY) * scale;
+            if (index === 0) context.moveTo(px, py);
+            else context.lineTo(px, py);
+          });
+          context.strokeStyle = palette[segment.color % palette.length];
+          context.stroke();
+        }
+        return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Could not create the stitch image.")), "image/png"));
+      }
+      async function generateStitchPreview(item, button) {
+        button.disabled = true;
+        try {
+          const segments = decodeDstStitches(await item.file.arrayBuffer());
+          item.picture = await drawStitchImage(segments);
+          item.pictureType = "stitch";
+          saveDesign(item, () => { loadDesigns(); showToast("Stitch image generated and saved."); });
+        } catch (error) {
+          showToast(error.message || "Could not generate a stitch image from this file.");
+          button.disabled = false;
+        }
+      }
+      function importFile(file, path = file.name, source = "folder") {
+        const extension = getExtension(file.name);
+        if (!designExtensions.has(extension)) return false;
+        const normalizedPath = path.replace(/\\/g, "/");
+        const duplicate = designs.some((item) => item.path === normalizedPath && item.size === file.size);
+        if (duplicate) return false;
+        designs.push({ id: makeId(), name: file.name, path: normalizedPath, extension, size: file.size, added: Date.now(), source, file, picture: null });
+        saveDesign(designs[designs.length - 1]);
+        return true;
+      }
+      async function importFolder(files) {
+        const supported = [...files].filter((file) => designExtensions.has(getExtension(file.name)));
+        if (!supported.length) { showToast("No supported embroidery design files found."); return; }
+        let added = 0;
+        for (const file of supported) if (importFile(file, file.webkitRelativePath || file.name)) added++;
+        loadDesigns();
+        showToast(added ? `Added ${added} ${added === 1 ? "design" : "designs"}.` : "Those designs are already in your library.");
+      }
+      async function importZipFiles(files) {
+        if (!window.JSZip) { showToast("ZIP support needs an internet connection to load."); return; }
+        const loading = $("#loading");
+        loading.hidden = false;
+        let added = 0;
+        try {
+          for (const archive of files) {
+            loading.textContent = `Opening ${archive.name}...`;
+            const zip = await JSZip.loadAsync(archive);
+            const entries = Object.values(zip.files).filter((entry) => !entry.dir && designExtensions.has(getExtension(entry.name)));
+            for (const entry of entries) {
+              const blob = await entry.async("blob");
+              const file = new File([blob], entry.name.split("/").pop(), { type: "application/octet-stream", lastModified: archive.lastModified });
+              if (importFile(file, `${archive.name} / ${entry.name}`, "zip")) added++;
+            }
+          }
+          loadDesigns();
+          showToast(added ? `Added ${added} ${added === 1 ? "design" : "designs"} from ZIP.` : "No new supported designs found in those ZIPs.");
+        } catch (error) {
+          showToast("Could not read that ZIP file.");
+        } finally {
+          loading.hidden = true;
+          loading.textContent = "";
+        }
+      }
+      function removeDesign(item) {
+        if (!confirm(`Remove ${item.name} from this library?`)) return;
+        transaction("readwrite").delete(item.id).onsuccess = () => {
+          designs = designs.filter((design) => design.id !== item.id);
+          render();
+          showToast("Design removed from your library.");
+        };
+      }
+
+      $("#folder-button").addEventListener("click", () => $("#folder-input").click());
+      $("#empty-import").addEventListener("click", () => $("#folder-input").click());
+      $("#zip-button").addEventListener("click", () => $("#zip-input").click());
+      $("#folder-input").addEventListener("change", (event) => { importFolder(event.target.files); event.target.value = ""; });
+      $("#zip-input").addEventListener("change", (event) => { importZipFiles(event.target.files); event.target.value = ""; });
+      $("#picture-input").addEventListener("change", (event) => {
+        const picture = event.target.files[0];
+        const item = designs.find((design) => design.id === selectedPictureId);
+        if (picture && item) { item.picture = picture; item.pictureType = "photo"; saveDesign(item, () => { loadDesigns(); showToast("Design picture saved."); }); }
+        event.target.value = "";
+      });
+      $("#add-images").addEventListener("click", () => $("#pictures-input").click());
+      $("#pictures-input").addEventListener("change", (event) => {
+        const pictures = [...event.target.files];
+        const missingItems = designs.filter((item) => !item.picture);
+        if (!pictures.length) return;
+        if (!missingItems.length) { showToast("All designs already have pictures. Use a card button to replace one."); event.target.value = ""; return; }
+        let assigned = 0;
+        for (const picture of pictures) {
+          const matched = missingItems.find((item) => item.name.replace(/\.[^.]+$/, "").toLowerCase() === picture.name.replace(/\.[^.]+$/, "").toLowerCase());
+          if (matched) { matched.picture = picture; matched.pictureType = "photo"; saveDesign(matched); missingItems.splice(missingItems.indexOf(matched), 1); assigned++; }
+        }
+        if (pictures.length === 1 && assigned === 0 && missingItems.length) {
+          selectedPictureId = missingItems[0].id;
+          missingItems[0].picture = pictures[0];
+          missingItems[0].pictureType = "photo";
+          saveDesign(missingItems[0]);
+          assigned = 1;
+        }
+        loadDesigns();
+        showToast(assigned ? `Added pictures to ${assigned} ${assigned === 1 ? "design" : "designs"}.` : "No filenames matched a design. Rename pictures to match design codes, or add them from a design card.");
+        event.target.value = "";
+      });
+      $("#search-input").addEventListener("input", render);
+      $("#sort-select").addEventListener("change", render);
+      document.querySelectorAll(".filter").forEach((button) => button.addEventListener("click", () => {
+        activeFilter = button.dataset.filter;
+        document.querySelectorAll(".filter").forEach((filter) => filter.classList.toggle("active", filter === button));
+        render();
+      }));
+    })();
+  </script>
+</body>
+</html>
