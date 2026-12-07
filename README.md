@@ -44,6 +44,8 @@ See [TODO.md](./TODO.md) for completed MVP items and remaining PRD work.
 
 6. Open the Vite URL (usually `http://localhost:5173`) and sign in with username `Soniesh` and the password configured for that Supabase Auth user. The password is verified by Supabase Auth and must not be stored in frontend source or committed.
 
+For password recovery, set the Supabase Auth **Site URL** to your deployed site URL and add that URL to the allowed redirect URLs. On the sign-in page, choose **Forgot password?**, open the email link, and set a new password in the app.
+
 The frontend connects directly to Supabase using the public publishable key and RLS. Migration `004` restricts design and file access to authenticated users with the `admin` role. The optional API listens on `http://localhost:8000`; its health endpoint is `http://localhost:8000/health`.
 
 ## Supabase setup
@@ -58,6 +60,7 @@ The frontend connects directly to Supabase using the public publishable key and 
 
 - Responsive library search/filter/sort/pagination, design details, browser-local recent items, light/dark theme, and English/Telugu/Hindi selector.
 - Authenticated library reads, uploads, and admin deletion of design records and files in Supabase; signed downloads use short-lived URLs.
+- Supabase password recovery from the sign-in page.
 - Browser-generated stitch previews for DST, PES, JEF, EXP, VP3, and XXX designs, plus direct previews for SVG and common raster images.
 
 Sign-in is required. Multiple files can be selected and uploaded sequentially; each file is limited to 50 MB. For batch uploads, each design name is derived from its filename and the entered metadata is shared across the batch. Previews are generated on demand in the browser and are not stored in Supabase; other embroidery formats do not have an automatic renderer. Embroidery extension recognition is not machine compatibility validation. Visual search, ZIP uploads, audit logging, rate limiting, and production monitoring are not included.

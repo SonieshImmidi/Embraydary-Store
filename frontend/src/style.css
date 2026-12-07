@@ -89,7 +89,10 @@ h1 { font-size: clamp(29px, 4vw, 40px); }
 .auth-form label { display: grid; gap: 7px; color: var(--text); font-size: 12px; font-weight: 600; }
 .auth-form input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--text); outline-color: var(--green); font-size: 14px; }
 .auth-form .primary { min-height: 45px; margin-top: 3px; }
+.auth-forgot { display: block; margin: 16px 0 0 auto; padding: 0; border: 0; background: none; color: var(--green); font-size: 12px; text-decoration: underline; }
+.auth-forgot:disabled { opacity: .6; cursor: wait; }
 .auth-error { margin: 0 0 15px; padding: 10px 12px; border-radius: 7px; background: #fff0ed; color: #9c3224; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.auth-success { margin: 0 0 15px; padding: 10px 12px; border-radius: 7px; background: var(--green-soft); color: var(--text); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .auth-loading { color: var(--muted); font-size: 13px; }
 :root[data-theme="dark"] .auth-error { background: #422923; color: #ffd2c9; }
 .settings-card label { display: grid; gap: 8px; font-size: 12px; font-weight: 600; }

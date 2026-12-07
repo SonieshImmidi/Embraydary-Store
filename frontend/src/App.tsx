@@ -48,7 +48,12 @@ export function App() {
   const [loginUsername, setLoginUsername] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState("");
+  const [loginNotice, setLoginNotice] = useState("");
   const [signingIn, setSigningIn] = useState(false);
+  const [passwordResetting, setPasswordResetting] = useState(false);
+  const [passwordRecoveryMode, setPasswordRecoveryMode] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [passwordUpdating, setPasswordUpdating] = useState(false);
   const [selected, setSelected] = useState<Design | null>(null);
   const [items, setItems] = useState<Design[]>([]);
   const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({});
@@ -83,7 +88,7 @@ export function App() {
 
   useEffect(() => {
     let active = true;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!active) return;
       if (nextSession && nextSession.user.email?.toLowerCase() !== allowedLoginEmail) {
         setSession(null);
@@ -95,6 +100,7 @@ export function App() {
         }, 0);
         return;
       }
+      if (event === "PASSWORD_RECOVERY") setPasswordRecoveryMode(true);
       setSession(nextSession);
       setAuthLoading(false);
     });
@@ -451,6 +457,7 @@ export function App() {
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoginError("");
+    setLoginNotice("");
     if (loginUsername.trim().toLowerCase() !== "soniesh" || !loginPassword) {
       setLoginError(t("invalidCredentials"));
       return;
@@ -480,6 +487,46 @@ export function App() {
     }
   }
 
+  async function requestPasswordReset() {
+    setLoginError("");
+    setLoginNotice("");
+    if (!allowedLoginEmail) {
+      setLoginError(t("authConfigurationMissing"));
+      return;
+    }
+
+    setPasswordResetting(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(allowedLoginEmail, {
+        redirectTo: window.location.origin,
+      });
+      if (error) throw error;
+      setLoginNotice(t("passwordResetSent"));
+    } catch (error) {
+      setLoginError(formatError(error));
+    } finally {
+      setPasswordResetting(false);
+    }
+  }
+
+  async function updatePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLoginError("");
+    setPasswordUpdating(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      setPasswordRecoveryMode(false);
+      setNewPassword("");
+      setMessage(t("passwordUpdated"));
+      window.history.replaceState(null, document.title, window.location.pathname);
+    } catch (error) {
+      setLoginError(formatError(error));
+    } finally {
+      setPasswordUpdating(false);
+    }
+  }
+
   async function signOut() {
     const { error } = await supabase.auth.signOut();
     if (error) setMessage(error.message);
@@ -489,6 +536,36 @@ export function App() {
 
   if (authLoading) {
     return <main className="auth-page"><p className="auth-loading">{t("checkingSession")}</p></main>;
+  }
+
+  if (passwordRecoveryMode && session) {
+    return (
+      <main className="auth-page">
+        <section className="auth-card">
+          <div className="auth-brand"><span className="brand-mark">TL</span><span>Thread<span className="wordmark-light">Library</span></span></div>
+          <p className="eyebrow">{t("library")}</p>
+          <h1>{t("setNewPassword")}</h1>
+          <p className="auth-description">{t("setNewPasswordDescription")}</p>
+          {loginError && <div className="auth-error" role="alert">{loginError}</div>}
+          <form className="auth-form" onSubmit={(event) => void updatePassword(event)}>
+            <label>
+              {t("newPassword")}
+              <input
+                autoComplete="new-password"
+                required
+                minLength={6}
+                type="password"
+                value={newPassword}
+                onChange={(event) => setNewPassword(event.target.value)}
+              />
+            </label>
+            <button className="primary" disabled={passwordUpdating}>
+              {passwordUpdating ? t("savingPassword") : t("savePassword")}
+            </button>
+          </form>
+        </section>
+      </main>
+    );
   }
 
   if (!session) {
@@ -501,6 +578,7 @@ export function App() {
           <p className="auth-description">{t("signInDescription")}</p>
           {!allowedLoginEmail && <div className="auth-error" role="alert">{t("authConfigurationMissing")}</div>}
           {loginError && <div className="auth-error" role="alert">{loginError}</div>}
+          {loginNotice && <div className="auth-success" role="status">{loginNotice}</div>}
           <form className="auth-form" onSubmit={(event) => void signIn(event)}>
             <label>
               {t("username")}
@@ -526,6 +604,14 @@ export function App() {
               {signingIn ? t("signingIn") : t("signIn")}
             </button>
           </form>
+          <button
+            className="auth-forgot"
+            type="button"
+            disabled={passwordResetting || !allowedLoginEmail}
+            onClick={() => void requestPasswordReset()}
+          >
+            {passwordResetting ? t("sendingResetEmail") : t("forgotPassword")}
+          </button>
         </section>
       </main>
     );
