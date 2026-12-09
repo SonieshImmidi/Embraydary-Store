@@ -1,11 +1,24 @@
 import { createClient } from "@supabase/supabase-js";
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-
-if (!supabaseUrl || !supabaseKey) {
-  throw new Error("Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in frontend/.env.local.");
+export function cleanEnvValue(value: string | undefined): string {
+  return (value || "").trim().replace(/^["']|["']$/g, "");
 }
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+const supabaseUrl = cleanEnvValue(import.meta.env.VITE_SUPABASE_URL);
+const supabaseKey = cleanEnvValue(
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY,
+);
+
+export const isSupabaseConfigured = Boolean(supabaseUrl && isHttpUrl(supabaseUrl) && supabaseKey);
 
 type DesignRow = {
   id: string;
@@ -45,7 +58,11 @@ type Database = {
   };
 };
 
-export const supabase = createClient<Database>(supabaseUrl, supabaseKey);
+export const supabase = isSupabaseConfigured
+  ? createClient<Database>(supabaseUrl, supabaseKey)
+  : createClient<Database>("https://unconfigured.supabase.invalid", "unconfigured", {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
 
 export const DESIGN_COLUMNS =
   "id,name,original_filename,extension,storage_bucket,storage_path,machine_brand,machine_model,category,tags,notes,file_size_bytes,mime_type,created_at";

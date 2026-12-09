@@ -46,6 +46,17 @@ See [TODO.md](./TODO.md) for completed MVP items and remaining PRD work.
 
 For password recovery, set the Supabase Auth **Site URL** to your deployed site URL and add that URL to the allowed redirect URLs. On the sign-in page, choose **Forgot password?**, open the email link, and set a new password in the app.
 
+## Deploy to Netlify
+
+`netlify.toml` is configured to build `frontend` (`npm run build`) and publish `frontend/dist`.
+
+1. In Netlify **Site configuration → Environment variables**, set:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_PUBLISHABLE_KEY`
+   - `VITE_LIBRARY_LOGIN_EMAIL` (optional: enables signing in with username `Soniesh` and restricts the UI to that email; if omitted, sign in directly with your Supabase account email)
+2. In Supabase **Authentication → URL Configuration**, set **Site URL** to your Netlify URL (`https://<your-site>.netlify.app`) and add it to **Redirect URLs** for password recovery.
+3. Trigger a new deploy in Netlify (**Deploys → Trigger deploy → Clear cache and deploy site**) so Vite bakes the environment variables into the build.
+
 The frontend connects directly to Supabase using the public publishable key and RLS. Migration `004` restricts design and file access to authenticated users with the `admin` role. The optional API listens on `http://localhost:8000`; its health endpoint is `http://localhost:8000/health`.
 
 ## Supabase setup

@@ -6,6 +6,8 @@ import {
   Design,
   MAX_DESIGN_FILE_BYTES,
   SUPPORTED_EXTENSIONS,
+  cleanEnvValue,
+  isSupabaseConfigured,
   supabase,
 } from "./utils/supabase";
 import { createPreviewBlob, supportsPreview } from "./utils/embroideryPreview";
@@ -41,7 +43,7 @@ function formatError(error: unknown): string {
 
 export function App() {
   const { t, i18n } = useTranslation();
-  const allowedLoginEmail = (import.meta.env.VITE_LIBRARY_LOGIN_EMAIL || "").trim().toLowerCase();
+  const allowedLoginEmail = cleanEnvValue(import.meta.env.VITE_LIBRARY_LOGIN_EMAIL).toLowerCase();
   const [view, setView] = useState<View>("library");
   const [session, setSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -87,12 +89,30 @@ export function App() {
   const pageSize = 24;
 
   useEffect(() => {
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const searchParams = new URLSearchParams(window.location.search);
+    const urlError =
+      hashParams.get("error_description")
+      || searchParams.get("error_description")
+      || hashParams.get("error")
+      || searchParams.get("error");
+    if (urlError) {
+      setLoginError(urlError);
+    }
+
+    if (!isSupabaseConfigured) {
+      setSession(null);
+      setAuthLoading(false);
+      return;
+    }
+
     let active = true;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
+    const handleSession = (event: string, nextSession: Session | null) => {
       if (!active) return;
-      if (nextSession && nextSession.user.email?.toLowerCase() !== allowedLoginEmail) {
+      if (nextSession && allowedLoginEmail && nextSession.user.email?.toLowerCase() !== allowedLoginEmail) {
         setSession(null);
         setAuthLoading(false);
+        setLoginError(t("unauthorizedAccount"));
         window.setTimeout(() => {
           void supabase.auth.signOut().then(({ error }) => {
             if (active && error) setLoginError(error.message);
@@ -103,12 +123,24 @@ export function App() {
       if (event === "PASSWORD_RECOVERY") setPasswordRecoveryMode(true);
       setSession(nextSession);
       setAuthLoading(false);
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(handleSession);
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        setLoginError(formatError(error));
+        setAuthLoading(false);
+        return;
+      }
+      handleSession("INITIAL_SESSION", data.session);
     });
+
     return () => {
       active = false;
       subscription.unsubscribe();
     };
-  }, [allowedLoginEmail]);
+  }, [allowedLoginEmail, t]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -458,30 +490,64 @@ export function App() {
     event.preventDefault();
     setLoginError("");
     setLoginNotice("");
-    if (loginUsername.trim().toLowerCase() !== "soniesh" || !loginPassword) {
+
+    if (!isSupabaseConfigured) {
+      setLoginError(t("supabaseConfigurationMissing"));
+      return;
+    }
+
+    const identifier = loginUsername.trim().toLowerCase();
+    if (!identifier || !loginPassword) {
       setLoginError(t("invalidCredentials"));
       return;
     }
-    if (!allowedLoginEmail) {
-      setLoginError(t("authConfigurationMissing"));
+
+    let targetEmail = "";
+    if (identifier.includes("@")) {
+      if (allowedLoginEmail && identifier !== allowedLoginEmail) {
+        setLoginError(t("invalidCredentials"));
+        return;
+      }
+      targetEmail = identifier;
+    } else if (identifier === "soniesh") {
+      if (!allowedLoginEmail) {
+        setLoginError(t("enterEmailOrConfigureAuth"));
+        return;
+      }
+      targetEmail = allowedLoginEmail;
+    } else {
+      setLoginError(t("invalidCredentials"));
       return;
     }
 
     setSigningIn(true);
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
-        email: allowedLoginEmail,
+        email: targetEmail,
         password: loginPassword,
       });
-      if (error || !data.session || data.session.user.email?.toLowerCase() !== allowedLoginEmail) {
-        if (data.session) await supabase.auth.signOut();
+      if (error) {
+        const message = error.message.toLowerCase();
+        if (error.code === "invalid_credentials" || message.includes("invalid login credentials")) {
+          setLoginError(t("invalidCredentials"));
+        } else {
+          setLoginError(formatError(error));
+        }
+        return;
+      }
+      if (!data.session) {
         setLoginError(t("invalidCredentials"));
+        return;
+      }
+      if (allowedLoginEmail && data.session.user.email?.toLowerCase() !== allowedLoginEmail) {
+        await supabase.auth.signOut();
+        setLoginError(t("unauthorizedAccount"));
         return;
       }
       setSession(data.session);
       setLoginPassword("");
     } catch (error) {
-      setLoginError(error instanceof Error ? error.message : t("failed"));
+      setLoginError(formatError(error));
     } finally {
       setSigningIn(false);
     }
@@ -490,14 +556,21 @@ export function App() {
   async function requestPasswordReset() {
     setLoginError("");
     setLoginNotice("");
-    if (!allowedLoginEmail) {
-      setLoginError(t("authConfigurationMissing"));
+    if (!isSupabaseConfigured) {
+      setLoginError(t("supabaseConfigurationMissing"));
+      return;
+    }
+
+    const identifier = loginUsername.trim().toLowerCase();
+    const resetEmail = allowedLoginEmail || (identifier.includes("@") ? identifier : "");
+    if (!resetEmail) {
+      setLoginError(t("enterEmailForReset"));
       return;
     }
 
     setPasswordResetting(true);
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(allowedLoginEmail, {
+      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
         redirectTo: window.location.origin,
       });
       if (error) throw error;
@@ -576,18 +649,19 @@ export function App() {
           <p className="eyebrow">{t("library")}</p>
           <h1>{t("signInTitle")}</h1>
           <p className="auth-description">{t("signInDescription")}</p>
-          {!allowedLoginEmail && <div className="auth-error" role="alert">{t("authConfigurationMissing")}</div>}
+          {!isSupabaseConfigured && <div className="auth-error" role="alert">{t("supabaseConfigurationMissing")}</div>}
           {loginError && <div className="auth-error" role="alert">{loginError}</div>}
           {loginNotice && <div className="auth-success" role="status">{loginNotice}</div>}
           <form className="auth-form" onSubmit={(event) => void signIn(event)}>
             <label>
-              {t("username")}
+              {allowedLoginEmail ? t("usernameOrEmail") : t("email")}
               <input
                 autoComplete="username"
                 required
+                type={allowedLoginEmail ? "text" : "email"}
                 value={loginUsername}
                 onChange={(event) => setLoginUsername(event.target.value)}
-                placeholder="Soniesh"
+                placeholder={allowedLoginEmail ? "Soniesh" : "name@example.com"}
               />
             </label>
             <label>
@@ -600,14 +674,14 @@ export function App() {
                 onChange={(event) => setLoginPassword(event.target.value)}
               />
             </label>
-            <button className="primary" disabled={signingIn || !allowedLoginEmail}>
+            <button className="primary" disabled={signingIn || !isSupabaseConfigured}>
               {signingIn ? t("signingIn") : t("signIn")}
             </button>
           </form>
           <button
             className="auth-forgot"
             type="button"
-            disabled={passwordResetting || !allowedLoginEmail}
+            disabled={passwordResetting || !isSupabaseConfigured}
             onClick={() => void requestPasswordReset()}
           >
             {passwordResetting ? t("sendingResetEmail") : t("forgotPassword")}
